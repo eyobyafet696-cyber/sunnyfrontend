@@ -7,16 +7,35 @@ class ApiError extends Error {
   }
 }
 
+// Token management for iOS/Safari fallback
+const TOKEN_STORAGE_KEY = 'auth_token';
+const REFRESH_TOKEN_STORAGE_KEY = 'refresh_token';
+
+export const tokenManager = {
+  getAccessToken: () => localStorage.getItem(TOKEN_STORAGE_KEY),
+  setAccessToken: (token: string) => localStorage.setItem(TOKEN_STORAGE_KEY, token),
+  getRefreshToken: () => localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY),
+  setRefreshToken: (token: string) => localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, token),
+  clearTokens: () => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+  },
+};
+
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
+  
+  // Get access token from localStorage for iOS/Safari
+  const accessToken = tokenManager.getAccessToken();
   
   const config: RequestInit = {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }), // Add token to header
       ...options?.headers,
     },
-    credentials: 'include', // Important for cookies
+    credentials: 'include', // Still try cookies for browsers that support them
   };
 
   try {
